@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* === Colors === */
+  --color-coral-50: #FFF0F2;
+  --color-coral-100: #FFD6DC;
+  --color-coral-200: #FFB3BE;
+  --color-coral-300: #FF8A9E;
+  --color-coral-400: #FF5C78;
+  --color-coral-500: #FF3B5C;
+  --color-coral-600: #E6334F;
+  --color-coral-700: #CC2B44;
+  --color-coral-800: #991F33;
+  --color-coral-900: #661522;
+
+  --color-dark-50: #F7F7F8;
+  --color-dark-100: #E8E8EC;
+  --color-dark-200: #C4C4CC;
+  --color-dark-300: #8E8E9A;
+  --color-dark-400: #5C5C6D;
+  --color-dark-500: #3A3A4A;
+  --color-dark-600: #2A2A38;
+  --color-dark-700: #1C1C27;
+  --color-dark-800: #131320;
+  --color-dark-900: #0A0A14;
+
+  --color-sand-50: #FEFDFB;
+  --color-sand-100: #FBF8F3;
+  --color-sand-200: #F3ECE0;
+  --color-sand-300: #E4D9C8;
+
+  --color-pack-basic: #3B82F6;
+  --color-pack-discovery: #F59E0B;
+  --color-pack-entrepreneur: #A855F7;
+
+  /* === Typography === */
+  --font-display: var(--font-syne), 'Syne', sans-serif;
+  --font-body: var(--font-outfit), 'Outfit', sans-serif;
+
+  /* === Shadows === */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --shadow-card-hover: 0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
+  --shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-cart: 0 -8px 40px rgba(0, 0, 0, 0.15);
+  --shadow-popup: 0 24px 64px rgba(0, 0, 0, 0.2), 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  /* === Radius === */
+  --radius-card: 20px;
+  --radius-btn: 14px;
+  --radius-badge: 8px;
+  --radius-pill: 100px;
+}
+
+/* === Base === */
+body {
+  background-color: var(--color-sand-50);
+  color: var(--color-dark-700);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* === Grain texture overlay === */
+.grain::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+}
+
+/* === Gradient mesh background === */
+.bg-mesh {
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(255, 59, 92, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 80% 10%, rgba(255, 59, 92, 0.04) 0%, transparent 50%),
+    var(--color-sand-50);
+}
+
+/* === Glass card === */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* === Slider styling === */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-dark-100);
+  outline: none;
+  transition: background 0.1s;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-coral-500);
+  cursor: pointer;
+  border: 3px solid white;
+  box-shadow: 0 2px 8px rgba(255, 59, 92, 0.3);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 2px 12px rgba(255, 59, 92, 0.45);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-coral-500);
+  cursor: pointer;
+  border: 3px solid white;
+  box-shadow: 0 2px 8px rgba(255, 59, 92, 0.3);
+}
+
+/* === Selection highlight === */
+::selection {
+  background: var(--color-coral-200);
+  color: var(--color-dark-800);
+}
