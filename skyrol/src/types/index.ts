@@ -9,7 +9,7 @@ export type PricingModel =
   | 'flexible'
   | 'custom-quote';
 
-export type PackId = 'basic' | 'discovery' | 'entrepreneur';
+export type PackId = 'influencer' | 'family' | 'expat';
 
 export interface Service {
   id: string;
@@ -36,8 +36,9 @@ export interface ServiceSelection {
 export interface Pack {
   id: PackId;
   name: string;
-  price: number;
+  price: number | null;
   individualPrice?: number;
+  isQuote?: boolean;
   color: string;
   includedServiceIds: string[];
   description: string;

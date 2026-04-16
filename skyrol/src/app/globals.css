@@ -29,9 +29,9 @@
   --color-sand-200: #F3ECE0;
   --color-sand-300: #E4D9C8;
 
-  --color-pack-basic: #3B82F6;
-  --color-pack-discovery: #F59E0B;
-  --color-pack-entrepreneur: #A855F7;
+  --color-pack-influencer: #A855F7;
+  --color-pack-family: #10B981;
+  --color-pack-expat: #F59E0B;
 
   /* === Typography === */
   --font-display: var(--font-syne), 'Syne', sans-serif;

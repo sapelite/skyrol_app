@@ -75,53 +75,67 @@ export function buildLineItems(
   selectedServiceIds: Set<string>,
   durations: Record<string, number>,
   visaOption: string | null,
-  selectedPack: PackId | null
+  selectedPack: PackId | null,
+  groupSize: number = 1
 ): LineItem[] {
   const items: LineItem[] = [];
   const pack = selectedPack ? packs.find((p) => p.id === selectedPack) : null;
   const packServiceIds = pack ? new Set(pack.includedServiceIds) : new Set<string>();
 
   if (pack) {
-    // Pack base price + extra costs from customization
-    let extraCost = 0;
+    if (pack.isQuote) {
+      // Quote-based packs — no price, just a label
+      items.push({
+        serviceId: null,
+        label: pack.name,
+        price: null,
+        isPackItem: true,
+        detail: 'Custom quote',
+        hasDuration: false,
+      });
+    } else {
+      // Priced packs — base + extras from customization
+      let extraCost = 0;
 
-    for (const sid of pack.includedServiceIds) {
-      const service = getService(sid);
-      if (!service) continue;
+      for (const sid of pack.includedServiceIds) {
+        const service = getService(sid);
+        if (!service) continue;
 
-      // Duration-based: charge extra beyond the minimum
-      if (['per-day', 'per-week', 'per-month'].includes(service.pricingModel)) {
-        const quantity = durations[sid] || 1;
-        const min = service.minQuantity ?? 1;
-        const extra = quantity - min;
-        if (extra > 0 && service.basePrice) {
-          extraCost += extra * service.basePrice;
+        if (['per-day', 'per-week', 'per-month'].includes(service.pricingModel)) {
+          const quantity = durations[sid] || 1;
+          const min = service.minQuantity ?? 1;
+          const extra = quantity - min;
+          if (extra > 0 && service.basePrice) {
+            extraCost += extra * service.basePrice;
+          }
+        }
+
+        if (service.pricingModel === 'variable' && sid === 'visa' && visaOption) {
+          const option = VISA_OPTIONS.find((o) => o.value === visaOption);
+          const selectedPrice = option?.price ?? 0;
+          const basePrice = service.basePrice ?? 0;
+          const extra = (selectedPrice ?? 0) - basePrice;
+          if (extra > 0) {
+            extraCost += extra;
+          }
         }
       }
 
-      // Variable (visa): charge difference vs base price included in pack
-      if (service.pricingModel === 'variable' && sid === 'visa' && visaOption) {
-        const option = VISA_OPTIONS.find((o) => o.value === visaOption);
-        const selectedPrice = option?.price ?? 0;
-        const basePrice = service.basePrice ?? 0; // 30€ default
-        const extra = (selectedPrice ?? 0) - basePrice;
-        if (extra > 0) {
-          extraCost += extra;
-        }
-      }
+      const packTotal = (pack.price! + extraCost) * groupSize;
+      items.push({
+        serviceId: null,
+        label: pack.name,
+        price: packTotal,
+        isPackItem: true,
+        detail: groupSize > 1
+          ? `${pack.price}€ × ${groupSize} people${extraCost > 0 ? ` + ${extraCost * groupSize}€ extras` : ''}`
+          : extraCost > 0 ? `${pack.price}€ base + ${extraCost}€ extras` : undefined,
+        hasDuration: false,
+      });
     }
-
-    items.push({
-      serviceId: null,
-      label: pack.name,
-      price: pack.price + extraCost,
-      isPackItem: true,
-      detail: extraCost > 0 ? `${pack.price}€ base + ${extraCost}€ extras` : undefined,
-      hasDuration: false,
-    });
   }
 
-  // Non-pack services
+  // Non-pack services — multiply by group size
   for (const serviceId of selectedServiceIds) {
     if (packServiceIds.has(serviceId)) continue;
 
@@ -129,7 +143,8 @@ export function buildLineItems(
     if (!service) continue;
 
     const quantity = durations[serviceId] || 1;
-    const price = calculateServicePrice(serviceId, quantity, visaOption || undefined);
+    const basePrice = calculateServicePrice(serviceId, quantity, visaOption || undefined);
+    const price = basePrice !== null ? basePrice * groupSize : null;
     const detail = getServiceDetail(serviceId, quantity, visaOption || undefined);
     const hasDuration = ['per-day', 'per-week', 'per-month'].includes(service.pricingModel);
 
@@ -137,10 +152,24 @@ export function buildLineItems(
       serviceId,
       label: service.name,
       price,
-      detail,
+      detail: groupSize > 1 && basePrice !== null
+        ? `${detail ? detail + ' ' : ''}× ${groupSize} people`
+        : detail,
       isPackItem: false,
       note: service.note,
       hasDuration,
+    });
+  }
+
+  // Group size line (informational, no extra cost — already factored in)
+  if (groupSize > 1) {
+    items.push({
+      serviceId: null,
+      label: `Group of ${groupSize} people`,
+      price: null,
+      isPackItem: false,
+      detail: 'All prices adjusted for group size',
+      hasDuration: false,
     });
   }
 

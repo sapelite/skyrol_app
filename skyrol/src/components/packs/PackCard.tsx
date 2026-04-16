@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { Pack, PackId } from '@/types';
 import { useCartStore } from '@/store/cartStore';
-import { Check, Sparkles, Crown } from 'lucide-react';
+import { Check, Sparkles, Crown, Users, Briefcase, MessageCircle } from 'lucide-react';
 
 interface PackCardProps {
   pack: Pack;
@@ -12,28 +12,28 @@ interface PackCardProps {
 
 const colorMap: Record<
   string,
-  { gradient: string; border: string; text: string; badge: string; glow: string }
+  { gradient: string; border: string; text: string; glow: string; icon: typeof Sparkles }
 > = {
-  'pack-basic': {
-    gradient: 'from-blue-500 to-blue-600',
-    border: 'border-blue-400/40',
-    text: 'text-blue-600',
-    badge: 'bg-blue-500',
-    glow: 'shadow-[0_8px_30px_rgba(59,130,246,0.15)]',
-  },
-  'pack-discovery': {
-    gradient: 'from-amber-400 to-orange-500',
-    border: 'border-amber-400/40',
-    text: 'text-amber-600',
-    badge: 'bg-amber-500',
-    glow: 'shadow-[0_8px_30px_rgba(245,158,11,0.15)]',
-  },
-  'pack-entrepreneur': {
+  'pack-influencer': {
     gradient: 'from-violet-500 to-purple-600',
     border: 'border-purple-400/40',
     text: 'text-purple-600',
-    badge: 'bg-purple-500',
     glow: 'shadow-[0_8px_30px_rgba(168,85,247,0.15)]',
+    icon: Sparkles,
+  },
+  'pack-family': {
+    gradient: 'from-emerald-400 to-teal-500',
+    border: 'border-emerald-400/40',
+    text: 'text-emerald-600',
+    glow: 'shadow-[0_8px_30px_rgba(16,185,129,0.15)]',
+    icon: Users,
+  },
+  'pack-expat': {
+    gradient: 'from-amber-400 to-orange-500',
+    border: 'border-amber-400/40',
+    text: 'text-amber-600',
+    glow: 'shadow-[0_8px_30px_rgba(245,158,11,0.15)]',
+    icon: Briefcase,
   },
 };
 
@@ -42,17 +42,19 @@ export default function PackCard({ pack, index = 0 }: PackCardProps) {
   const selectPack = useCartStore((s) => s.selectPack);
   const removePack = useCartStore((s) => s.removePack);
   const isSelected = selectedPack === pack.id;
-  const colors = colorMap[pack.color] || colorMap['pack-basic'];
+  const colors = colorMap[pack.color] || colorMap['pack-influencer'];
+  const IconComponent = colors.icon;
 
   const handleClick = () => {
     if (isSelected) {
       removePack();
     } else {
       selectPack(pack.id as PackId);
-      // Scroll to customization after a short delay so sliders render
-      setTimeout(() => {
-        document.getElementById('customize-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 150);
+      if (!pack.isQuote) {
+        setTimeout(() => {
+          document.getElementById('customize-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 150);
+      }
     }
   };
 
@@ -64,9 +66,8 @@ export default function PackCard({ pack, index = 0 }: PackCardProps) {
       transition={{ duration: 0.4, delay: index * 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
       whileTap={{ scale: 0.98 }}
       className={`
-        relative flex flex-col text-left p-6 rounded-card
+        relative flex flex-col text-left p-6 pt-8 rounded-card
         transition-all duration-300 cursor-pointer border-2 w-full
-        ${pack.id === 'discovery' ? 'mt-3 pt-6' : 'pt-8'}
         ${
           isSelected
             ? `${colors.border} ${colors.glow} bg-white`
@@ -74,29 +75,28 @@ export default function PackCard({ pack, index = 0 }: PackCardProps) {
         }
       `}
     >
-      {/* Most Popular badge */}
-      {pack.id === 'discovery' && (
-        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-linear-to-r from-amber-400 to-orange-400 text-white text-[10px] font-extrabold tracking-wider shadow-md whitespace-nowrap">
-          <Crown size={11} strokeWidth={2.5} />
-          MOST POPULAR
-        </div>
-      )}
-
-      {/* Price badge */}
+      {/* Price / Quote badge */}
       <div
         className={`absolute top-0 right-0 px-5 py-2 rounded-bl-2xl text-white text-sm font-bold bg-linear-to-r ${colors.gradient}`}
       >
-        {pack.individualPrice && (
-          <span className="line-through opacity-60 mr-1.5 text-xs">{pack.individualPrice}€</span>
+        {pack.isQuote ? (
+          <span className="flex items-center gap-1.5">
+            <MessageCircle size={13} />
+            Quote
+          </span>
+        ) : (
+          <>
+            {pack.individualPrice && (
+              <span className="line-through opacity-60 mr-1.5 text-xs">{pack.individualPrice}€</span>
+            )}
+            {pack.price}€
+          </>
         )}
-        {pack.price}€
       </div>
 
-      {/* Pack name */}
+      {/* Pack name + icon */}
       <div className="flex items-center gap-2 mb-1">
-        {pack.id === 'entrepreneur' && (
-          <Sparkles size={16} className="text-purple-500" />
-        )}
+        <IconComponent size={16} className={isSelected ? colors.text : 'text-dark-400'} />
         <h3
           className={`font-display font-bold text-lg ${
             isSelected ? colors.text : 'text-dark-800'
@@ -107,7 +107,7 @@ export default function PackCard({ pack, index = 0 }: PackCardProps) {
       </div>
 
       {/* Savings callout */}
-      {pack.individualPrice && (
+      {pack.individualPrice && pack.price && (
         <p className={`text-[11px] font-bold mb-1 ${isSelected ? colors.text : 'text-emerald-600'}`}>
           Save {pack.individualPrice - pack.price}€ ({Math.round((1 - pack.price / pack.individualPrice) * 100)}% off)
         </p>
@@ -150,7 +150,7 @@ export default function PackCard({ pack, index = 0 }: PackCardProps) {
           animate={{ opacity: 1, y: 0 }}
           className={`mt-5 py-2 text-center text-sm font-bold rounded-btn bg-linear-to-r ${colors.gradient} text-white`}
         >
-          Selected
+          {pack.isQuote ? 'We\'ll contact you' : 'Selected'}
         </motion.div>
       )}
     </motion.button>

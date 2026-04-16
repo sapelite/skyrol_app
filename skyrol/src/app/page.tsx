@@ -14,6 +14,7 @@ import PackSuggestionPopup from '@/components/ui/PackSuggestionPopup';
 import TrustFooter from '@/components/layout/TrustFooter';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import BookingsDrawer from '@/components/account/BookingsDrawer';
+import GroupToggle from '@/components/ui/GroupToggle';
 
 export default function Home() {
   const packsRef = useRef<HTMLDivElement>(null);
@@ -62,6 +63,8 @@ export default function Home() {
 
         {/* Content */}
         <div className="flex flex-col gap-8">
+          <GroupToggle />
+
           <ServiceTabs />
 
           <SliderPanel />

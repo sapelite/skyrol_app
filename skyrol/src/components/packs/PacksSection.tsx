@@ -13,10 +13,10 @@ export default function PacksSection() {
         transition={{ duration: 0.4 }}
       >
         <h2 className="font-display text-xl font-extrabold text-dark-800 tracking-tight">
-          Save with a Pack
+          Or choose a Pack
         </h2>
         <p className="text-sm text-dark-300 mt-1">
-          Bundle your services and pay less.
+          Pre-built packages or custom quotes for your needs.
         </p>
       </motion.div>
       <div className="flex flex-col gap-4 md:flex-row">

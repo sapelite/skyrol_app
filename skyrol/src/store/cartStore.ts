@@ -17,6 +17,7 @@ interface CartState {
   durations: Record<string, number>;
   visaOption: string | null;
   selectedPack: PackId | null;
+  groupSize: number;
 
   isCartExpanded: boolean;
   isCheckoutOpen: boolean;
@@ -27,6 +28,7 @@ interface CartState {
   setVisaOption: (option: string) => void;
   selectPack: (packId: PackId) => void;
   removePack: () => void;
+  setGroupSize: (size: number) => void;
   clearCart: () => void;
   setCartExpanded: (open: boolean) => void;
   setCheckoutOpen: (open: boolean) => void;
@@ -40,6 +42,7 @@ export const useCartStore = create<CartState>()(
       durations: {},
       visaOption: null,
       selectedPack: null,
+      groupSize: 1,
       isCartExpanded: false,
       isCheckoutOpen: false,
       hasSeenPackSuggestion: false,
@@ -99,12 +102,15 @@ export const useCartStore = create<CartState>()(
 
       removePack: () => set({ selectedPack: null }),
 
+      setGroupSize: (size) => set({ groupSize: size }),
+
       clearCart: () =>
         set({
           selectedServices: [],
           durations: {},
           visaOption: null,
           selectedPack: null,
+          groupSize: 1,
         }),
 
       setCartExpanded: (open) => set({ isCartExpanded: open }),
@@ -119,6 +125,7 @@ export const useCartStore = create<CartState>()(
         durations: state.durations,
         visaOption: state.visaOption,
         selectedPack: state.selectedPack,
+        groupSize: state.groupSize,
       }),
     }
   )
@@ -135,10 +142,11 @@ export function useLineItems() {
   const durations = useCartStore((s) => s.durations);
   const visaOption = useCartStore((s) => s.visaOption);
   const selectedPack = useCartStore((s) => s.selectedPack);
+  const groupSize = useCartStore((s) => s.groupSize);
 
   return useMemo(
-    () => buildLineItems(selectedServices, durations, visaOption, selectedPack),
-    [selectedServices, durations, visaOption, selectedPack]
+    () => buildLineItems(selectedServices, durations, visaOption, selectedPack, groupSize),
+    [selectedServices, durations, visaOption, selectedPack, groupSize]
   );
 }
 
