@@ -1,134 +1,181 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* === Colors === */
+  /* === Warm bone palette === */
+  --color-bone-50: #FAF6EE;
+  --color-bone-100: #F3ECE0;
+  --color-bone-200: #E8DFD0;
+  --color-bone-300: #D6C9B4;
+  --color-bone-400: #B4A48B;
+
+  --color-ink-50: #F1EEE8;
+  --color-ink-100: #D5D0C6;
+  --color-ink-200: #9C9688;
+  --color-ink-300: #625D53;
+  --color-ink-400: #3B3731;
+  --color-ink-500: #232120;
+  --color-ink-600: #1A1917;
+  --color-ink-700: #141110;
+
+  /* Back-compat aliases */
+  --color-sand-50: var(--color-bone-50);
+  --color-sand-100: var(--color-bone-100);
+  --color-sand-200: var(--color-bone-200);
+  --color-sand-300: var(--color-bone-300);
+  --color-dark-50: var(--color-ink-50);
+  --color-dark-100: var(--color-ink-100);
+  --color-dark-200: var(--color-ink-200);
+  --color-dark-300: var(--color-ink-300);
+  --color-dark-400: var(--color-ink-300);
+  --color-dark-500: var(--color-ink-400);
+  --color-dark-600: var(--color-ink-500);
+  --color-dark-700: var(--color-ink-600);
+  --color-dark-800: var(--color-ink-700);
+  --color-dark-900: #0A0907;
+
+  /* Coral */
   --color-coral-50: #FFF0F2;
-  --color-coral-100: #FFD6DC;
+  --color-coral-100: #FFD9DF;
   --color-coral-200: #FFB3BE;
   --color-coral-300: #FF8A9E;
   --color-coral-400: #FF5C78;
   --color-coral-500: #FF3B5C;
   --color-coral-600: #E6334F;
-  --color-coral-700: #CC2B44;
-  --color-coral-800: #991F33;
-  --color-coral-900: #661522;
+  --color-coral-700: #B52A41;
+  --color-coral-800: #7A1D2C;
+  --color-coral-900: #461119;
 
-  --color-dark-50: #F7F7F8;
-  --color-dark-100: #E8E8EC;
-  --color-dark-200: #C4C4CC;
-  --color-dark-300: #8E8E9A;
-  --color-dark-400: #5C5C6D;
-  --color-dark-500: #3A3A4A;
-  --color-dark-600: #2A2A38;
-  --color-dark-700: #1C1C27;
-  --color-dark-800: #131320;
-  --color-dark-900: #0A0A14;
-
-  --color-sand-50: #FEFDFB;
-  --color-sand-100: #FBF8F3;
-  --color-sand-200: #F3ECE0;
-  --color-sand-300: #E4D9C8;
-
-  --color-pack-influencer: #A855F7;
-  --color-pack-family: #10B981;
-  --color-pack-expat: #F59E0B;
+  --color-pack-influencer: #6B4FE4;
+  --color-pack-family: #2F7D5E;
+  --color-pack-expat: #B8732A;
 
   /* === Typography === */
-  --font-display: var(--font-syne), 'Syne', sans-serif;
-  --font-body: var(--font-outfit), 'Outfit', sans-serif;
+  --font-display: var(--font-fraunces), 'Fraunces', Georgia, serif;
+  --font-body: var(--font-instrument-sans), 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, monospace;
 
-  /* === Shadows === */
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
-  --shadow-card-hover: 0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
-  --shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-cart: 0 -8px 40px rgba(0, 0, 0, 0.15);
-  --shadow-popup: 0 24px 64px rgba(0, 0, 0, 0.2), 0 4px 16px rgba(0, 0, 0, 0.08);
-
-  /* === Radius === */
-  --radius-card: 20px;
-  --radius-btn: 14px;
-  --radius-badge: 8px;
+  --radius-card: 16px;
+  --radius-btn: 10px;
+  --radius-badge: 6px;
   --radius-pill: 100px;
+
+  --shadow-card: 0 1px 2px rgba(20, 17, 16, 0.04), 0 8px 24px -12px rgba(20, 17, 16, 0.08);
+  --shadow-card-hover: 0 2px 4px rgba(20, 17, 16, 0.04), 0 16px 32px -16px rgba(20, 17, 16, 0.18);
+  --shadow-elevated: 0 24px 48px -24px rgba(20, 17, 16, 0.28);
 }
 
-/* === Base === */
+html { scroll-behavior: smooth; }
+
 body {
-  background-color: var(--color-sand-50);
-  color: var(--color-dark-700);
+  background-color: var(--color-bone-100);
+  color: var(--color-ink-700);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* === Grain texture overlay === */
+.font-display {
+  font-variation-settings: "opsz" 144, "SOFT" 100;
+  letter-spacing: -0.03em;
+}
+
+/* Subtle paper grain */
 .grain::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-repeat: repeat;
-  background-size: 256px 256px;
+  background-size: 180px 180px;
 }
 
-/* === Gradient mesh background === */
-.bg-mesh {
-  background:
-    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(255, 59, 92, 0.06) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 40% at 80% 10%, rgba(255, 59, 92, 0.04) 0%, transparent 50%),
-    var(--color-sand-50);
+/* Hairlines */
+.hairline { border: 1px solid rgba(20, 17, 16, 0.1); }
+.hairline-t { border-top: 1px solid rgba(20, 17, 16, 0.1); }
+.hairline-b { border-bottom: 1px solid rgba(20, 17, 16, 0.1); }
+
+/* Signature split-circle — used only at key moments */
+.motif-skyrol {
+  background: linear-gradient(to bottom, var(--color-coral-500) 0%, var(--color-coral-500) 50%, var(--color-ink-700) 50%, var(--color-ink-700) 100%);
+  border-radius: 100%;
 }
 
-/* === Glass card === */
-.glass {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+/* Glow halo behind hero */
+.glow-coral {
+  background: radial-gradient(circle at center, rgba(255, 59, 92, 0.22) 0%, transparent 60%);
 }
 
-/* === Slider styling === */
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--color-dark-100);
-  outline: none;
-  transition: background 0.1s;
+/* Card hover lift */
+.card-lift {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s;
+}
+.card-lift:hover {
+  transform: translateY(-4px);
 }
 
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--color-coral-500);
-  cursor: pointer;
-  border: 3px solid white;
-  box-shadow: 0 2px 8px rgba(255, 59, 92, 0.3);
-  transition: transform 0.15s, box-shadow 0.15s;
+/* Gradient text (used sparingly) */
+.text-gradient-coral {
+  background: linear-gradient(180deg, var(--color-coral-500), var(--color-coral-700));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-  box-shadow: 0 2px 12px rgba(255, 59, 92, 0.45);
+/* Marquee */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee { animation: marquee 50s linear infinite; }
+.animate-marquee:hover { animation-play-state: paused; }
+
+/* Fade in up */
+@keyframes fade-up {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.fade-up {
+  animation: fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-input[type="range"]::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--color-coral-500);
-  cursor: pointer;
-  border: 3px solid white;
-  box-shadow: 0 2px 8px rgba(255, 59, 92, 0.3);
+/* Focus ring */
+*:focus-visible {
+  outline: 2px solid var(--color-coral-500);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
-/* === Selection highlight === */
+/* Selection */
 ::selection {
-  background: var(--color-coral-200);
-  color: var(--color-dark-800);
+  background: var(--color-ink-700);
+  color: var(--color-bone-100);
+}
+
+/* No-op legacy */
+.aurora-blob { display: none !important; }
+.bg-mesh { background: var(--color-bone-100); }
+.eyebrow-dot::before { content: ''; display: inline-block; width: 6px; height: 6px; background: currentColor; margin-right: 8px; vertical-align: middle; }
+.motif-split { background: conic-gradient(from 90deg, var(--color-coral-500) 0deg 180deg, var(--color-ink-700) 180deg 360deg); border-radius: 100%; }
+.motif-half-top, .motif-half-bottom { display: none; }
+.perforate, .perforate-v { display: none; }
+.rule-double { height: 0; }
+.anim-manifest, .anim-letter, .tick-live { animation: none; }
+.link-underline { position: relative; }
+.link-underline::after {
+  content: ''; position: absolute; left: 0; bottom: -2px; width: 100%; height: 1px;
+  background: currentColor; transform: scaleX(0); transform-origin: right;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.link-underline:hover::after { transform: scaleX(1); transform-origin: left; }
+.glass { background: rgba(250, 246, 238, 0.75); backdrop-filter: blur(14px); }
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 600;
 }
