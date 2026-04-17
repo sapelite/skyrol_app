@@ -6,6 +6,7 @@ import { Service } from '@/types';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
 import { useTheme } from '@/constants/useTheme';
+import { useTranslation } from '@/constants/i18n';
 
 const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   smartphone: 'phone-portrait-outline',
@@ -37,13 +38,14 @@ interface Props {
 
 export function ServiceDetailSheet({ service, isSelected, onToggle, onClose }: Props) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const iconName = ICON_MAP[service.icon] || 'help-circle-outline';
 
   const priceLabel = service.badge
     ? service.badge
     : service.basePrice !== null
       ? service.pricingModel === 'variable'
-        ? `from ${service.basePrice}€`
+        ? `${t('from')} ${service.basePrice}€`
         : service.unit
           ? `${service.basePrice}€/${service.unit}`
           : `${service.basePrice}€`
@@ -99,7 +101,7 @@ export function ServiceDetailSheet({ service, isSelected, onToggle, onClose }: P
         {/* Features */}
         {service.features && service.features.length > 0 && (
           <View style={styles.features}>
-            <Text style={[styles.featuresTitle, { color: theme.textSecondary }]}>What's included</Text>
+            <Text style={[styles.featuresTitle, { color: theme.textSecondary }]}>{t('whatsIncluded')}</Text>
             {service.features.map((feature, i) => (
               <View key={i} style={styles.featureRow}>
                 <View style={styles.featureDot}>
@@ -125,7 +127,7 @@ export function ServiceDetailSheet({ service, isSelected, onToggle, onClose }: P
             color={isSelected ? theme.textSecondary : Colors.white}
           />
           <Text style={[styles.actionText, isSelected && [styles.actionTextRemove, { color: theme.textSecondary }]]}>
-            {isSelected ? 'Remove from cart' : 'Add to cart'}
+            {isSelected ? t('removeFromCart') : t('addToCart')}
           </Text>
         </Pressable>
       </Animated.View>

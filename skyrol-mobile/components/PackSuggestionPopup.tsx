@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
 import { useTheme } from '@/constants/useTheme';
+import { useTranslation } from '@/constants/i18n';
 
 interface Props {
   onViewPacks: () => void;
@@ -13,6 +14,7 @@ interface Props {
 
 export function PackSuggestionPopup({ onViewPacks, onDismiss }: Props) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const handleViewPacks = () => {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onViewPacks();
@@ -37,9 +39,9 @@ export function PackSuggestionPopup({ onViewPacks, onDismiss }: Props) {
           </View>
         </View>
 
-        <Text style={[styles.title, { color: theme.text }]}>Save with a pack!</Text>
+        <Text style={[styles.title, { color: theme.text }]}>{t('saveWithPack')}</Text>
         <Text style={[styles.body, { color: theme.textSecondary }]}>
-          You've selected 3+ services. Our packs bundle popular services at a better price.
+          {t('saveWithPackSub')}
         </Text>
 
         <Pressable
@@ -48,12 +50,12 @@ export function PackSuggestionPopup({ onViewPacks, onDismiss }: Props) {
             styles.btn,
             pressed && { opacity: 0.9 },
           ]}>
-          <Text style={styles.btnText}>View packs</Text>
+          <Text style={styles.btnText}>{t('viewPacks')}</Text>
           <Ionicons name="arrow-forward" size={16} color={Colors.white} />
         </Pressable>
 
         <Pressable onPress={onDismiss} style={styles.skipBtn}>
-          <Text style={[styles.skipText, { color: theme.textMuted }]}>No thanks, I'll pick individually</Text>
+          <Text style={[styles.skipText, { color: theme.textMuted }]}>{t('maybeLater')}</Text>
         </Pressable>
       </Animated.View>
     </Animated.View>

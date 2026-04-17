@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import {
@@ -19,6 +19,27 @@ import {
 import 'react-native-reanimated';
 import { SplashLoader } from '@/components/SplashLoader';
 import { Onboarding, hasCompletedOnboarding } from '@/components/Onboarding';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import { useAuth } from '@/constants/useAuth';
+import { isSupabaseConfigured } from '@/lib/supabase';
+
+function AuthGate() {
+  const { session, loading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (loading) return;
+    if (!isSupabaseConfigured) return;
+
+    const inAuthGroup = segments[0] === ('login' as any);
+    if (session && inAuthGroup) {
+      router.replace('/(tabs)' as any);
+    }
+  }, [session, loading, segments]);
+
+  return null;
+}
 
 export default function RootLayout() {
   const [isSplashing, setIsSplashing] = useState(true);
@@ -49,6 +70,7 @@ export default function RootLayout() {
 
   return (
     <>
+      <AuthGate />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -56,6 +78,7 @@ export default function RootLayout() {
           animation: 'slide_from_right',
         }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="login" options={{ animation: 'fade' }} />
         <Stack.Screen
           name="checkout"
           options={{
@@ -64,8 +87,17 @@ export default function RootLayout() {
             headerShown: false,
           }}
         />
+        <Stack.Screen
+          name="booking/[id]"
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
+            headerShown: false,
+          }}
+        />
       </Stack>
       <StatusBar style="dark" />
+      {!showSplash && !showOnboarding && <OfflineBanner />}
       {showSplash && <SplashLoader onFinish={() => setIsSplashing(false)} />}
       {!showSplash && showOnboarding && (
         <Onboarding onComplete={() => setShowOnboarding(false)} />

@@ -36,7 +36,7 @@ export function DurationSlider({ service, value, onChange }: Props) {
           <Ionicons name={iconName} size={16} color={theme.textSecondary} />
           <Text style={[styles.name, { color: theme.textSecondary }]}>{service.name}</Text>
         </View>
-        <Text style={[styles.price, { color: theme.text }]}>{price !== null ? `${price}€` : '—'}</Text>
+        <Text style={[styles.price, { color: theme.text }]}>{price !== null ? `${price}€` : '-'}</Text>
       </View>
 
       <View style={styles.valueRow}>

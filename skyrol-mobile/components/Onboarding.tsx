@@ -18,6 +18,7 @@ import { SkyrolLogo } from './SkyrolLogo';
 import { SkyrolBrand } from './SkyrolBrand';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
+import { useTranslation, TranslationKey } from '@/constants/i18n';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
@@ -26,8 +27,8 @@ const ONBOARDING_KEY = 'skyrol_onboarding_done';
 interface Slide {
   id: string;
   image: any;
-  title: string;
-  subtitle: string;
+  titleKey: TranslationKey;
+  subtitleKey: TranslationKey;
   icon?: keyof typeof Ionicons.glyphMap;
 }
 
@@ -35,21 +36,21 @@ const SLIDES: Slide[] = [
   {
     id: 'welcome',
     image: require('@/assets/images/beach2.jpg'),
-    title: 'Welcome to Skyrol',
-    subtitle: 'Your Bali trip, organized in minutes. We handle the logistics so you enjoy the adventure.',
+    titleKey: 'onboardingTitle1',
+    subtitleKey: 'onboardingSub1',
   },
   {
     id: 'how',
     image: require('@/assets/images/ricefield1.jpg'),
-    title: 'Pick. Customize. Go.',
-    subtitle: 'Select the services you need, adjust durations, and we\'ll prepare everything before you land.',
+    titleKey: 'onboardingTitle2',
+    subtitleKey: 'onboardingSub2',
     icon: 'sparkles',
   },
   {
     id: 'start',
     image: require('@/assets/images/temple1.jpg'),
-    title: 'Ready for Bali?',
-    subtitle: 'Browse services, choose a pack, or build your own custom trip. Let\'s plan your adventure.',
+    titleKey: 'onboardingTitle3',
+    subtitleKey: 'onboardingSub3',
     icon: 'airplane',
   },
 ];
@@ -62,6 +63,7 @@ export function Onboarding({ onComplete }: Props) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const flatListRef = useRef<FlatList>(null);
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const isLast = currentIndex === SLIDES.length - 1;
 
   const handleNext = async () => {
@@ -118,8 +120,8 @@ export function Onboarding({ onComplete }: Props) {
                 </View>
               ) : null}
 
-              <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.subtitle}>{item.subtitle}</Text>
+              <Text style={styles.title}>{t(item.titleKey)}</Text>
+              <Text style={styles.subtitle}>{t(item.subtitleKey)}</Text>
             </View>
           </View>
         )}
@@ -144,7 +146,7 @@ export function Onboarding({ onComplete }: Props) {
         <View style={styles.buttons}>
           {!isLast && (
             <Pressable onPress={handleSkip} style={styles.skipBtn}>
-              <Text style={styles.skipText}>Skip</Text>
+              <Text style={styles.skipText}>{t('onboardingSkip')}</Text>
             </Pressable>
           )}
 
@@ -156,7 +158,7 @@ export function Onboarding({ onComplete }: Props) {
               pressed && { opacity: 0.9 },
             ]}>
             <Text style={styles.nextText}>
-              {isLast ? 'Get started' : 'Next'}
+              {isLast ? t('onboardingGetStarted') : t('onboardingNext')}
             </Text>
             <Ionicons
               name={isLast ? 'arrow-forward' : 'chevron-forward'}

@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Dimensions,
   Platform,
+  Alert,
 } from 'react-native';
 import Animated, {
   FadeInDown,
@@ -26,22 +27,19 @@ import { CartHeaderButton } from '@/components/CartHeaderButton';
 import { PackSuggestionPopup } from '@/components/PackSuggestionPopup';
 import { ServiceDetailSheet } from '@/components/ServiceDetailSheet';
 import { essentials } from '@/data/essentials';
-import { activities } from '@/data/activities';
-import { useCartStore, useLineItems, useCartCount, useShouldShowPackSuggestion } from '@/store/cartStore';
+import { useCartStore, useLineItems, useCartCount, useShouldShowPackSuggestion, useGuideUnlocked } from '@/store/cartStore';
 import { getService } from '@/lib/pricing';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
 import { useTheme } from '@/constants/useTheme';
 import { useTranslation } from '@/constants/i18n';
 import { Service } from '@/types';
+import { GUIDE_SERVICE_ID, GUIDE_UNLOCK_THRESHOLD } from '@/lib/constants';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const CARD_W = (SCREEN_W - 52) / 2;
 
-type Tab = 'essentials' | 'activities';
-
 export default function ServicesScreen() {
-  const [activeTab, setActiveTab] = useState<Tab>('essentials');
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const scrollRef = useRef<ScrollView>(null);
@@ -60,6 +58,7 @@ export default function ServicesScreen() {
   const { total } = useLineItems();
   const count = useCartCount();
   const shouldShowPackSuggestion = useShouldShowPackSuggestion();
+  const guideUnlocked = useGuideUnlocked();
   const [showPopup, setShowPopup] = useState(false);
   const [detailService, setDetailService] = useState<Service | null>(null);
 
@@ -70,18 +69,20 @@ export default function ServicesScreen() {
     }
   }, [shouldShowPackSuggestion]);
 
-  const services = activeTab === 'essentials' ? essentials : activities;
+  const services = essentials;
   const durationServices = selectedServices
     .map((id) => getService(id))
     .filter((s) => s && ['per-day', 'per-week', 'per-month'].includes(s.pricingModel));
   const showVisa = selectedServices.includes('visa');
   const hasCustomize = durationServices.length > 0 || showVisa;
 
-  const switchTab = (tab: Tab) => {
-    if (tab === activeTab) return;
-    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setActiveTab(tab);
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  const handleServicePress = (service: Service) => {
+    if (service.id === GUIDE_SERVICE_ID && !guideUnlocked && !selectedServices.includes(GUIDE_SERVICE_ID)) {
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert(t('guideLockedTitle'), t('guideLockedBody'));
+      return;
+    }
+    toggleService(service.id);
   };
 
   return (
@@ -118,54 +119,37 @@ export default function ServicesScreen() {
           </View>
         </Animated.View>
 
-        {/* Tabs */}
-        <View style={styles.tabs}>
-          {(['essentials', 'activities'] as Tab[]).map((tab) => {
-            const isActive = activeTab === tab;
-            const label = tab === 'essentials' ? t('essentials') : t('activities');
-            const count = tab === 'essentials' ? essentials.length : activities.length;
-            return (
-              <Pressable
-                key={tab}
-                onPress={() => switchTab(tab)}
-                style={[styles.tab, { borderColor: theme.separator }, isActive && styles.tabActive]}>
-                <Text style={[styles.tabText, { color: theme.textSecondary }, isActive && styles.tabTextActive]}>
-                  {label}
-                </Text>
-                <View style={[styles.tabBadge, { backgroundColor: theme.iconBg }, isActive && styles.tabBadgeActive]}>
-                  <Text style={[styles.tabBadgeText, { color: theme.textSecondary }, isActive && styles.tabBadgeTextActive]}>
-                    {count}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Selection info */}
-        {selectedServices.length > 0 && (
-          <View style={styles.selectionRow}>
+        {/* Section heading */}
+        <View style={styles.sectionHead}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('essentials')}</Text>
+          {selectedServices.length > 0 && (
             <Text style={styles.selectionText}>
               {selectedServices.length} {t('selected')}
             </Text>
-          </View>
-        )}
+          )}
+        </View>
 
         {/* Service grid */}
         <View style={styles.grid}>
-          {services.map((service, i) => (
-            <Animated.View
-              key={service.id}
-              entering={FadeInDown.delay(i * 40).duration(300).springify()}
-              style={{ width: CARD_W }}>
-              <ServiceCard
-                service={service}
-                isSelected={selectedServices.includes(service.id)}
-                onPress={() => toggleService(service.id)}
-                onLongPress={() => setDetailService(service)}
-              />
-            </Animated.View>
-          ))}
+          {services.map((service, i) => {
+            const isSelected = selectedServices.includes(service.id);
+            const isLocked = service.id === GUIDE_SERVICE_ID && !guideUnlocked && !isSelected;
+            return (
+              <Animated.View
+                key={service.id}
+                entering={FadeInDown.delay(i * 40).duration(300).springify()}
+                style={{ width: CARD_W }}>
+                <ServiceCard
+                  service={service}
+                  isSelected={isSelected}
+                  isLocked={isLocked}
+                  lockedHint={isLocked ? t('lockedUnlockAt').replace('{n}', String(GUIDE_UNLOCK_THRESHOLD)) : undefined}
+                  onPress={() => handleServicePress(service)}
+                  onLongPress={() => setDetailService(service)}
+                />
+              </Animated.View>
+            );
+          })}
         </View>
 
         {/* Customize section */}
@@ -314,54 +298,17 @@ const styles = StyleSheet.create({
     color: Colors.dark[300],
     marginTop: 4,
   },
-  // Tabs
-  tabs: {
+  // Section heading
+  sectionHead: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 18,
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginBottom: 14,
   },
-  tab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: Colors.dark[100],
-  },
-  tabActive: {
-    backgroundColor: Colors.dark[800],
-    borderColor: Colors.dark[800],
-  },
-  tabText: {
-    fontSize: 14,
-    fontFamily: Fonts.body.medium,
-    color: Colors.dark[500],
-  },
-  tabTextActive: {
-    color: Colors.white,
-  },
-  tabBadge: {
-    backgroundColor: Colors.sand[100],
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  tabBadgeActive: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-  },
-  tabBadgeText: {
-    fontSize: 11,
-    fontFamily: Fonts.body.semiBold,
-    color: Colors.dark[400],
-  },
-  tabBadgeTextActive: {
-    color: Colors.white,
-  },
-  // Selection
-  selectionRow: {
-    marginBottom: 12,
+  sectionTitle: {
+    fontSize: 20,
+    fontFamily: Fonts.heading.semiBold,
+    color: Colors.dark[800],
   },
   selectionText: {
     fontSize: 13,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,11 @@ import {
   Switch,
   TextInput,
   Platform,
+  Alert,
 } from 'react-native';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -20,7 +21,11 @@ import { SkyrolBrand } from '@/components/SkyrolBrand';
 import { SkyrolLogo } from '@/components/SkyrolLogo';
 import { BrandDivider } from '@/components/BrandDivider';
 import { CartHeaderButton } from '@/components/CartHeaderButton';
+import { BookingSkeleton } from '@/components/BookingSkeleton';
 import { useProfileStore } from '@/store/profileStore';
+import { useAuth, signOut } from '@/constants/useAuth';
+import { supabase, isSupabaseConfigured, type Booking } from '@/lib/supabase';
+import { notifyBookingStatusChange, ensureNotificationPermission } from '@/lib/notifications';
 import { useTheme } from '@/constants/useTheme';
 import { useTranslation } from '@/constants/i18n';
 import { Colors } from '@/constants/theme';
@@ -34,6 +39,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [editingProfile, setEditingProfile] = useState(false);
 
   const {
@@ -44,6 +50,87 @@ export default function ProfileScreen() {
   const [editName, setEditName] = useState(name);
   const [editEmail, setEditEmail] = useState(email);
   const [editPhone, setEditPhone] = useState(phone);
+
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookingsLoading, setBookingsLoading] = useState(false);
+
+  const loadBookings = useCallback(async () => {
+    if (!isSupabaseConfigured || !user) {
+      setBookings([]);
+      return;
+    }
+    setBookingsLoading(true);
+    try {
+      const { data } = await supabase
+        .from('bookings')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (data) setBookings(data as Booking[]);
+    } finally {
+      setBookingsLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadBookings();
+    }, [loadBookings]),
+  );
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user) return;
+    const channel = supabase
+      .channel(`bookings-user-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'bookings', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const updated = payload.new as Booking;
+          const previous = payload.old as Partial<Booking>;
+          setBookings((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+          if (previous?.status && previous.status !== updated.status) {
+            if (['confirmed', 'cancelled', 'completed'].includes(updated.status)) {
+              notifyBookingStatusChange(updated.status as 'confirmed' | 'cancelled' | 'completed');
+            }
+          }
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'bookings', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const inserted = payload.new as Booking;
+          setBookings((prev) => (prev.some((b) => b.id === inserted.id) ? prev : [inserted, ...prev]));
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
+
+  const handleSignOut = () => {
+    Alert.alert(t('signOut'), t('signOutConfirm'), [
+      { text: t('cancel'), style: 'cancel' },
+      {
+        text: t('signOut'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await signOut();
+          } catch (e: any) {
+            Alert.alert('Error', e?.message || 'Could not sign out');
+          }
+        },
+      },
+    ]);
+  };
 
   const hasProfile = name.trim().length > 0;
 
@@ -84,6 +171,28 @@ export default function ProfileScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
+
+        {/* Sign-in CTA for anonymous users */}
+        {!user && (
+          <Animated.View entering={FadeIn.duration(400)}>
+            <Pressable
+              onPress={() => router.push('/login' as any)}
+              style={({ pressed }) => [
+                styles.signInCta,
+                { backgroundColor: theme.card, shadowColor: theme.shadow },
+                pressed && { opacity: 0.9 },
+              ]}>
+              <View style={[styles.signInIconWrap, { backgroundColor: Colors.coral[50] }]}>
+                <Ionicons name="log-in-outline" size={20} color={Colors.coral[500]} />
+              </View>
+              <View style={styles.signInText}>
+                <Text style={[styles.signInTitle, { color: theme.text }]}>{t('signInToTrack')}</Text>
+                <Text style={[styles.signInSub, { color: theme.textMuted }]}>{t('signInOptional')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </Pressable>
+          </Animated.View>
+        )}
 
         {/* Profile card */}
         <Animated.View entering={FadeIn.duration(400)}>
@@ -172,11 +281,60 @@ export default function ProfileScreen() {
 
         {/* Bookings */}
         <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('yourBookings')}</Text>
-        <Animated.View entering={FadeInDown.delay(100).duration(300)} style={[styles.emptyCard, { borderColor: theme.separator }]}>
-          <SkyrolLogo size={24} />
-          <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>{t('noBookings')}</Text>
-          <Text style={[styles.emptySub, { color: theme.textMuted }]}>{t('noBookingsSub')}</Text>
-        </Animated.View>
+        {bookingsLoading && bookings.length === 0 ? (
+          <Animated.View entering={FadeIn.duration(200)} style={{ marginBottom: 20, gap: 10 }}>
+            <BookingSkeleton />
+            <BookingSkeleton />
+          </Animated.View>
+        ) : bookings.length === 0 ? (
+          <Animated.View entering={FadeInDown.delay(100).duration(300)} style={[styles.emptyCard, { borderColor: theme.separator }]}>
+            <SkyrolLogo size={24} />
+            <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>{t('noBookings')}</Text>
+            <Text style={[styles.emptySub, { color: theme.textMuted }]}>{t('noBookingsSub')}</Text>
+          </Animated.View>
+        ) : (
+          <Animated.View entering={FadeInDown.delay(100).duration(300)} style={{ marginBottom: 20, gap: 10 }}>
+            {bookings.map((b) => {
+              const date = new Date(b.created_at);
+              const dateLabel = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`;
+              const statusColor = b.status === 'confirmed' ? '#10B981'
+                : b.status === 'cancelled' ? Colors.coral[500]
+                : b.status === 'completed' ? theme.textMuted
+                : '#D97706';
+              return (
+                <Pressable
+                  key={b.id}
+                  onPress={() => router.push(`/booking/${b.id}` as any)}
+                  style={({ pressed }) => [
+                    styles.bookingCard,
+                    { backgroundColor: theme.card, shadowColor: theme.shadow },
+                    pressed && { opacity: 0.85 },
+                  ]}>
+                  <View style={styles.bookingHeader}>
+                    <Text style={[styles.bookingDate, { color: theme.textMuted }]}>{t('bookingOn')} {dateLabel}</Text>
+                    <View style={[styles.bookingStatus, { backgroundColor: statusColor + '22' }]}>
+                      <Text style={[styles.bookingStatusText, { color: statusColor }]}>{t(b.status)}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.bookingBody}>
+                    <Text style={[styles.bookingCount, { color: theme.text }]}>
+                      {b.items.length} {b.items.length === 1 ? t('service') : t('services').toLowerCase()}
+                    </Text>
+                    {b.arrival_date && b.departure_date && (
+                      <Text style={[styles.bookingDates, { color: theme.textMuted }]}>
+                        {b.arrival_date} → {b.departure_date}
+                      </Text>
+                    )}
+                    <View style={styles.bookingFooter}>
+                      <Text style={[styles.bookingTotal, { color: theme.text }]}>{b.total}€</Text>
+                      <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </Animated.View>
+        )}
 
         <BrandDivider />
 
@@ -214,8 +372,18 @@ export default function ProfileScreen() {
             </View>
             <Switch
               value={notifications}
-              onValueChange={(v) => {
+              onValueChange={async (v) => {
                 if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                if (v) {
+                  const granted = await ensureNotificationPermission();
+                  if (!granted) {
+                    Alert.alert(
+                      t('notifications'),
+                      t('notificationsPermissionDenied'),
+                    );
+                    return;
+                  }
+                }
                 setNotifications(v);
               }}
               trackColor={{ false: Colors.dark[100], true: Colors.coral[200] }}
@@ -264,6 +432,7 @@ export default function ProfileScreen() {
             { icon: 'document-text-outline' as const, label: t('terms'), color: '#6366F1', bg: '#EEF2FF', action: () => router.push('/terms') },
             { icon: 'lock-closed-outline' as const, label: t('privacy'), color: '#8B5CF6', bg: '#F5F3FF', action: () => router.push('/privacy') },
             { icon: 'star-outline' as const, label: t('rateSkyrol'), color: '#F59E0B', bg: '#FEF3C7', action: () => {} },
+            ...(user ? [{ icon: 'log-out-outline' as const, label: t('signOut'), color: Colors.coral[500], bg: Colors.coral[50], action: handleSignOut }] : []),
           ].map((item, i, arr) => (
             <View key={i}>
               <Pressable
@@ -315,9 +484,9 @@ export default function ProfileScreen() {
             { v: '4.9', l: t('rating') },
             { v: '<2h', l: t('response') },
           ].map((s, i) => (
-            <View key={i} style={styles.statCard}>
-              <Text style={styles.statValue}>{s.v}</Text>
-              <Text style={styles.statLabel}>{s.l}</Text>
+            <View key={i} style={[styles.statCard, { backgroundColor: theme.card, shadowColor: theme.shadow }]}>
+              <Text style={[styles.statValue, { color: Colors.coral[500] }]}>{s.v}</Text>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>{s.l}</Text>
             </View>
           ))}
         </Animated.View>
@@ -356,6 +525,30 @@ const styles = StyleSheet.create({
   },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 24 },
+
+  signInCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 8,
+    marginBottom: 12,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  signInIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  signInText: { flex: 1 },
+  signInTitle: { fontSize: 14, fontFamily: Fonts.heading.semiBold },
+  signInSub: { fontSize: 12, fontFamily: Fonts.body.regular, marginTop: 2 },
 
   profileCard: {
     flexDirection: 'row',
@@ -453,6 +646,24 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 15, fontFamily: Fonts.heading.semiBold, marginTop: 12 },
   emptySub: { fontSize: 13, fontFamily: Fonts.body.regular, marginTop: 4, textAlign: 'center', maxWidth: 240 },
 
+  bookingCard: {
+    borderRadius: 16,
+    padding: 16,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  bookingHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  bookingDate: { fontSize: 12, fontFamily: Fonts.body.medium },
+  bookingStatus: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
+  bookingStatusText: { fontSize: 11, fontFamily: Fonts.body.semiBold },
+  bookingBody: { gap: 2 },
+  bookingCount: { fontSize: 15, fontFamily: Fonts.heading.semiBold },
+  bookingDates: { fontSize: 13, fontFamily: Fonts.body.regular },
+  bookingFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  bookingTotal: { fontSize: 18, fontFamily: Fonts.heading.bold },
+
   settingsCard: {
     borderRadius: 16,
     marginBottom: 20,
@@ -492,10 +703,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 20,
     alignItems: 'center',
-    backgroundColor: Colors.dark[800],
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 1,
   },
-  statValue: { fontSize: 22, fontFamily: Fonts.heading.bold, color: Colors.white },
-  statLabel: { fontSize: 12, fontFamily: Fonts.body.regular, color: 'rgba(255,255,255,0.5)', marginTop: 2 },
+  statValue: { fontSize: 22, fontFamily: Fonts.heading.bold },
+  statLabel: { fontSize: 12, fontFamily: Fonts.body.regular, marginTop: 2 },
 
   contactBtn: {
     flexDirection: 'row',

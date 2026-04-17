@@ -6,15 +6,19 @@ import { Pack } from '@/types';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
 import { useTheme } from '@/constants/useTheme';
+import { useTranslation } from '@/constants/i18n';
+import { getPackContent } from '@/lib/packTranslations';
 
 const COLOR_MAP: Record<string, string> = {
-  'pack-influencer': Colors.pack.influencer,
+  'pack-kit-base': Colors.pack.kitBase,
+  'pack-entrepreneur': Colors.pack.entrepreneur,
   'pack-family': Colors.pack.family,
   'pack-expat': Colors.pack.expat,
 };
 
 const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
-  influencer: 'sparkles-outline',
+  'kit-base': 'sparkles-outline',
+  entrepreneur: 'rocket-outline',
   family: 'people-outline',
   expat: 'briefcase-outline',
 };
@@ -28,6 +32,8 @@ interface Props {
 export function PackCard({ pack, isSelected, onPress }: Props) {
   const [showAll, setShowAll] = useState(false);
   const theme = useTheme();
+  const { t, lang } = useTranslation();
+  const content = getPackContent(pack.id, lang);
   const accentColor = COLOR_MAP[pack.color] || Colors.coral[500];
   const iconName = ICON_MAP[pack.id] || 'gift-outline';
 
@@ -38,7 +44,7 @@ export function PackCard({ pack, isSelected, onPress }: Props) {
     onPress();
   };
 
-  const visibleFeatures = showAll ? pack.features : pack.features.slice(0, 4);
+  const visibleFeatures = showAll ? content.features : content.features.slice(0, 4);
 
   return (
     <Pressable
@@ -55,12 +61,12 @@ export function PackCard({ pack, isSelected, onPress }: Props) {
           <Ionicons name={iconName} size={22} color={accentColor} />
         </View>
         <View style={styles.headerText}>
-          <Text style={[styles.name, { color: theme.text }]}>{pack.name}</Text>
+          <Text style={[styles.name, { color: theme.text }]}>{content.name}</Text>
           {pack.isQuote ? (
-            <Text style={[styles.priceText, { color: accentColor }]}>Custom quote</Text>
+            <Text style={[styles.priceText, { color: accentColor }]}>{t('customQuote')}</Text>
           ) : (
             <Text style={styles.priceRow}>
-              <Text style={[styles.priceFrom, { color: theme.textMuted }]}>from </Text>
+              <Text style={[styles.priceFrom, { color: theme.textMuted }]}>{t('from')} </Text>
               <Text style={[styles.priceValue, { color: accentColor }]}>{pack.price}€</Text>
             </Text>
           )}
@@ -77,7 +83,7 @@ export function PackCard({ pack, isSelected, onPress }: Props) {
       </View>
 
       {/* Description */}
-      <Text style={[styles.description, { color: theme.textSecondary }]}>{pack.description}</Text>
+      <Text style={[styles.description, { color: theme.textSecondary }]}>{content.description}</Text>
 
       {/* Features */}
       <View style={styles.featuresList}>
@@ -87,12 +93,12 @@ export function PackCard({ pack, isSelected, onPress }: Props) {
             <Text style={[styles.featureText, { color: theme.textSecondary }]} numberOfLines={2}>{feature}</Text>
           </View>
         ))}
-        {pack.features.length > 4 && (
+        {content.features.length > 4 && (
           <Pressable
             onPress={(e) => { e.stopPropagation(); setShowAll(!showAll); }}
             style={styles.showMore}>
             <Text style={[styles.showMoreText, { color: accentColor }]}>
-              {showAll ? 'Show less' : `+${pack.features.length - 4} more`}
+              {showAll ? t('showLess') : `+${content.features.length - 4} ${t('showMore')}`}
             </Text>
           </Pressable>
         )}
@@ -103,7 +109,7 @@ export function PackCard({ pack, isSelected, onPress }: Props) {
         <View style={[styles.contactRow, { backgroundColor: accentColor + '08' }]}>
           <Ionicons name="chatbubbles-outline" size={16} color={accentColor} />
           <Text style={[styles.contactText, { color: accentColor }]}>
-            We'll reach out with a personalized quote
+            {t('personalizedQuote')}
           </Text>
         </View>
       )}

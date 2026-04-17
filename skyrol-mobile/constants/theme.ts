@@ -30,7 +30,8 @@ export const Colors = {
     300: '#E4D9C8',
   },
   pack: {
-    influencer: '#A855F7',
+    kitBase: '#3B82F6',
+    entrepreneur: '#A855F7',
     family: '#10B981',
     expat: '#F59E0B',
   },

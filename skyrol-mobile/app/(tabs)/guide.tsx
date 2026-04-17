@@ -8,7 +8,9 @@ import * as Haptics from 'expo-haptics';
 import { SkyrolBrand } from '@/components/SkyrolBrand';
 import { BrandDivider } from '@/components/BrandDivider';
 import { CartHeaderButton } from '@/components/CartHeaderButton';
-import { useCartStore } from '@/store/cartStore';
+import { useCartStore, useGuideUnlocked, useGuideIncludedInPack } from '@/store/cartStore';
+import { GUIDE_UNLOCK_THRESHOLD } from '@/lib/constants';
+import { Alert } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
 import { useTheme } from '@/constants/useTheme';
@@ -20,6 +22,8 @@ export default function GuideScreen() {
   const { t, lang } = useTranslation();
   const { selectedServices, toggleService } = useCartStore();
   const guideInCart = selectedServices.includes('guide');
+  const guideUnlocked = useGuideUnlocked();
+  const guideInPack = useGuideIncludedInPack();
 
   const tips = [
     { icon: 'sunny-outline' as const, titleKey: 'bestTimeTitle' as const, bodyKey: 'bestTimeBody' as const },
@@ -33,6 +37,12 @@ export default function GuideScreen() {
   ];
 
   const handleBuyGuide = () => {
+    if (guideInPack) return;
+    if (!guideUnlocked && !guideInCart) {
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert(t('guideLockedTitle'), t('guideLockedBody'));
+      return;
+    }
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(guideInCart ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
     }
@@ -93,8 +103,8 @@ export default function GuideScreen() {
 
             <View style={styles.ctaFeatures}>
               {(lang === 'fr'
-                ? ['Meilleurs restaurants, cafés & warungs', 'Spots cachés que seuls les locaux connaissent', 'Itinéraires jour par jour', 'Conseils sécurité & culture', 'Digital — accès depuis votre téléphone']
-                : ['Best restaurants, cafes & warungs', 'Secret spots only locals know', 'Day-by-day itinerary templates', 'Safety & cultural tips', 'Digital — access from your phone']
+                ? ['Meilleurs restaurants, cafés & warungs', 'Spots cachés que seuls les locaux connaissent', 'Itinéraires jour par jour', 'Conseils sécurité & culture', 'Digital, accès depuis votre téléphone']
+                : ['Best restaurants, cafes & warungs', 'Secret spots only locals know', 'Day-by-day itinerary templates', 'Safety & cultural tips', 'Digital, access from your phone']
               ).map((f, i) => (
                 <View key={i} style={styles.ctaFeatureRow}>
                   <Ionicons name="checkmark" size={14} color={Colors.coral[400]} />
@@ -110,7 +120,7 @@ export default function GuideScreen() {
               <Text style={guideInCart ? styles.ctaBtnTextAdded : styles.ctaBtnText}>
                 {guideInCart
                   ? (lang === 'fr' ? 'Ajouté au panier' : 'Added to cart')
-                  : (lang === 'fr' ? 'Obtenir le guide — 10€' : 'Get the guide — 10€')}
+                  : (lang === 'fr' ? 'Obtenir le guide · 10€' : 'Get the guide · 10€')}
               </Text>
             </Pressable>
           </View>

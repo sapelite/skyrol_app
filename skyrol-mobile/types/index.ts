@@ -1,4 +1,4 @@
-export type ServiceCategory = 'essential' | 'activity';
+export type ServiceCategory = 'essential';
 
 export type PricingModel =
   | 'fixed'
@@ -9,7 +9,7 @@ export type PricingModel =
   | 'flexible'
   | 'custom-quote';
 
-export type PackId = 'influencer' | 'family' | 'expat';
+export type PackId = 'kit-base' | 'entrepreneur' | 'family' | 'expat';
 
 export interface Service {
   id: string;
@@ -46,6 +46,7 @@ export interface LineItem {
   isPackItem: boolean;
   note?: string;
   hasDuration: boolean;
+  isApprox?: boolean;
 }
 
 export interface CheckoutFormData {

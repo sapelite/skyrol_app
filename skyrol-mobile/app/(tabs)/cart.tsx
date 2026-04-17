@@ -28,6 +28,7 @@ export default function CartScreen() {
   const { t } = useTranslation();
   const { groupSize, setGroupSize, clearCart } = useCartStore();
   const { items, total } = useLineItems();
+  const hasApprox = items.some((it) => it.isApprox);
   const count = useCartCount();
   const isEmpty = items.length === 0;
 
@@ -73,7 +74,7 @@ export default function CartScreen() {
             <View style={styles.groupInfo}>
               <Text style={[styles.groupTitle, { color: theme.text }]}>{t('travelers')}</Text>
               <Text style={[styles.groupSub, { color: theme.textMuted }]}>
-                {groupSize === 1 ? 'Solo trip' : `Group of ${groupSize}`}
+                {groupSize === 1 ? t('soloTrip') : `${t('groupOf')} ${groupSize}`}
               </Text>
             </View>
           </View>
@@ -111,7 +112,7 @@ export default function CartScreen() {
                 styles.emptyAction,
                 pressed && { opacity: 0.8 },
               ]}>
-              <Text style={styles.emptyActionText}>Browse services</Text>
+              <Text style={styles.emptyActionText}>{t('browseServices')}</Text>
             </Pressable>
           </Animated.View>
         ) : (
@@ -133,7 +134,7 @@ export default function CartScreen() {
                     </View>
                   </View>
                   <Text style={[styles.itemPrice, { color: theme.textSecondary }, item.isPackItem && styles.itemPricePack]}>
-                    {item.price !== null ? `${item.price}€` : '—'}
+                    {item.price !== null ? `${item.isApprox ? '~' : ''}${item.price}€` : '-'}
                   </Text>
                 </View>
               ))}
@@ -145,12 +146,19 @@ export default function CartScreen() {
                 <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>{t('total')}</Text>
                 {groupSize > 1 && (
                   <Text style={[styles.perPerson, { color: theme.textMuted }]}>
-                    {Math.round(total / groupSize)}€ per person
+                    {Math.round(total / groupSize)}€ / {t('person')}
                   </Text>
                 )}
               </View>
-              <Text style={[styles.totalValue, { color: theme.text }]}>{total}€</Text>
+              <Text style={[styles.totalValue, { color: theme.text }]}>{hasApprox ? '~' : ''}{total}€</Text>
             </View>
+
+            {hasApprox && (
+              <View style={[styles.approxBanner, { backgroundColor: theme.inputBg }]}>
+                <Ionicons name="information-circle-outline" size={14} color={theme.textMuted} style={styles.approxIcon} />
+                <Text style={[styles.approxText, { color: theme.textSecondary }]}>{t('approxNotice')}</Text>
+              </View>
+            )}
 
             {/* Checkout */}
             <Pressable
@@ -162,7 +170,7 @@ export default function CartScreen() {
                 styles.checkoutBtn,
                 pressed && { opacity: 0.85 },
               ]}>
-              <Text style={styles.checkoutText}>Continue to checkout</Text>
+              <Text style={styles.checkoutText}>{t('checkout')}</Text>
             </Pressable>
 
             <BrandDivider />
@@ -170,10 +178,10 @@ export default function CartScreen() {
             {/* Clear */}
             <Pressable
               onPress={() => {
-                Alert.alert('Clear cart', 'Remove all items?', [
-                  { text: 'Cancel', style: 'cancel' },
+                Alert.alert(t('clearCart'), t('clearCartConfirm'), [
+                  { text: t('cancel'), style: 'cancel' },
                   {
-                    text: 'Clear all',
+                    text: t('clearCart'),
                     style: 'destructive',
                     onPress: () => {
                       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -183,7 +191,7 @@ export default function CartScreen() {
                 ]);
               }}
               style={styles.clearBtn}>
-              <Text style={[styles.clearText, { color: theme.textMuted }]}>Clear cart</Text>
+              <Text style={[styles.clearText, { color: theme.textMuted }]}>{t('clearCart')}</Text>
             </Pressable>
           </>
         )}
@@ -333,6 +341,18 @@ const styles = StyleSheet.create({
   totalLabel: { fontSize: 16, fontFamily: Fonts.body.medium, color: Colors.dark[500] },
   perPerson: { fontSize: 13, fontFamily: Fonts.body.regular, color: Colors.dark[300], marginTop: 2 },
   totalValue: { fontSize: 28, fontFamily: Fonts.heading.bold, color: Colors.dark[800] },
+  approxBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginTop: -8,
+    marginBottom: 16,
+  },
+  approxIcon: { marginTop: 1 },
+  approxText: { flex: 1, fontSize: 12, fontFamily: Fonts.body.regular, lineHeight: 17 },
   // Checkout
   checkoutBtn: {
     alignItems: 'center',

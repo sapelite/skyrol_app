@@ -22,6 +22,9 @@ import { WHATSAPP_NUMBER } from '@/lib/constants';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
 import { useTheme } from '@/constants/useTheme';
+import { useAuth } from '@/constants/useAuth';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { useTranslation } from '@/constants/i18n';
 
 const STEPS = ['Cart', 'Details', 'Confirm'];
 
@@ -36,8 +39,12 @@ function formatDate(date: Date | null): string {
 export default function CheckoutScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const { clearCart } = useCartStore();
+  const { user } = useAuth();
+  const { t } = useTranslation();
+  const { clearCart, groupSize } = useCartStore();
   const { items, total } = useLineItems();
+  const [submitting, setSubmitting] = useState(false);
+  const hasApprox = items.some((it) => it.isApprox);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -74,9 +81,9 @@ export default function CheckoutScreen() {
   const buildMsg = (): string => {
     let m = `Hi Skyrol! I'd like to book:\n\n`;
     m += `Name: ${fullName}\nEmail: ${email}\nPhone: ${phone}\n`;
-    m += `Dates: ${formatDate(arrivalDate)} → ${formatDate(departureDate)}\n\n--- Order ---\n`;
+    m += `Dates: ${formatDate(arrivalDate)} → ${formatDate(departureDate)}\n\nOrder:\n`;
     for (const it of items) {
-      const p = it.price !== null ? ` — ${it.price}€` : '';
+      const p = it.price !== null ? `: ${it.price}€` : '';
       const d = it.detail ? ` (${it.detail})` : '';
       m += `${it.isPackItem ? '📦 ' : '• '}${it.label}${d}${p}\n`;
     }
@@ -84,13 +91,42 @@ export default function CheckoutScreen() {
     return m;
   };
 
-  const handleSubmit = () => {
-    if (!validate()) return;
+  const persistBooking = async () => {
+    if (!isSupabaseConfigured || !user) return;
+    try {
+      await supabase.from('bookings').insert({
+        user_id: user.id,
+        items: items.map((it) => ({
+          label: it.label,
+          detail: it.detail ?? null,
+          note: it.note ?? null,
+          price: it.price,
+          isPackItem: it.isPackItem,
+        })),
+        total,
+        group_size: groupSize,
+        arrival_date: arrivalDate ? arrivalDate.toISOString().slice(0, 10) : null,
+        departure_date: departureDate ? departureDate.toISOString().slice(0, 10) : null,
+        status: 'pending',
+        contact_name: fullName.trim(),
+        contact_email: email.trim(),
+        contact_phone: phone.trim(),
+      });
+    } catch {
+      // Non-blocking; the WhatsApp flow still completes.
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!validate() || submitting) return;
+    setSubmitting(true);
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    await persistBooking();
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildMsg())}`;
     Linking.openURL(url)
       .then(() => { clearCart(); router.back(); })
-      .catch(() => Alert.alert('Error', 'Could not open WhatsApp'));
+      .catch(() => Alert.alert('Error', 'Could not open WhatsApp'))
+      .finally(() => setSubmitting(false));
   };
 
   const clearError = (key: string) => {
@@ -123,8 +159,8 @@ export default function CheckoutScreen() {
 
         {/* Header */}
         <Animated.View entering={FadeIn.duration(400)}>
-          <Text style={[styles.heading, { color: theme.text }]}>Complete your booking</Text>
-          <Text style={[styles.subheading, { color: theme.textMuted }]}>{items.length} items · {total}€ total</Text>
+          <Text style={[styles.heading, { color: theme.text }]}>{t('completeBooking')}</Text>
+          <Text style={[styles.subheading, { color: theme.textMuted }]}>{items.length} items · {total}€ {t('total').toLowerCase()}</Text>
         </Animated.View>
 
         {/* Progress steps */}
@@ -157,30 +193,33 @@ export default function CheckoutScreen() {
             transition={300}
           />
           <View style={styles.summaryBody}>
-            <Text style={[styles.summaryTitle, { color: theme.text }]}>Your Bali trip</Text>
-            <Text style={[styles.summaryDetail, { color: theme.textMuted }]}>{items.length} services selected</Text>
-            <Text style={[styles.summaryTotal, { color: theme.text }]}>{total}€</Text>
+            <Text style={[styles.summaryTitle, { color: theme.text }]}>{t('yourBaliTrip')}</Text>
+            <Text style={[styles.summaryDetail, { color: theme.textMuted }]}>{items.length} {t('servicesSelected')}</Text>
+            <Text style={[styles.summaryTotal, { color: theme.text }]}>{hasApprox ? '~' : ''}{total}€</Text>
+            {hasApprox && (
+              <Text style={[styles.approxNote, { color: theme.textMuted }]}>{t('approxNotice')}</Text>
+            )}
           </View>
         </Animated.View>
 
         {/* Personal details */}
         <Animated.View entering={FadeInDown.delay(200).duration(300)}>
-          <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Personal details</Text>
+          <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>{t('personalDetails')}</Text>
           <View style={[styles.formCard, { backgroundColor: theme.card, shadowColor: theme.shadow }]}>
             <Field
-              icon="person-outline" label="Full name" value={fullName}
+              icon="person-outline" label={t('fullName')} value={fullName}
               onChange={(v) => { setFullName(v); clearError('fullName'); }}
               placeholder="John Doe" error={errors.fullName}
             />
             <View style={[styles.sep, { backgroundColor: theme.separator }]} />
             <Field
-              icon="mail-outline" label="Email" value={email}
+              icon="mail-outline" label={t('email')} value={email}
               onChange={(v) => { setEmail(v); clearError('email'); }}
               placeholder="john@example.com" error={errors.email} keyboard="email-address"
             />
             <View style={[styles.sep, { backgroundColor: theme.separator }]} />
             <Field
-              icon="call-outline" label="Phone" value={phone}
+              icon="call-outline" label={t('phone')} value={phone}
               onChange={(v) => { setPhone(v); clearError('phone'); }}
               placeholder="+33 6 12 34 56 78" error={errors.phone} keyboard="phone-pad"
             />
@@ -189,7 +228,7 @@ export default function CheckoutScreen() {
 
         {/* Travel dates */}
         <Animated.View entering={FadeInDown.delay(300).duration(300)}>
-          <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Travel dates</Text>
+          <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>{t('travelDates')}</Text>
           <View style={[styles.formCard, { backgroundColor: theme.card, shadowColor: theme.shadow }]}>
             {/* Arrival */}
             <Pressable
@@ -197,11 +236,11 @@ export default function CheckoutScreen() {
               style={styles.dateField}>
               <View style={styles.fieldRow}>
                 <Ionicons name="calendar-outline" size={16} color={errors.arrival ? Colors.coral[500] : theme.textMuted} />
-                <Text style={[styles.fieldLabel, { color: theme.textSecondary }, errors.arrival && { color: Colors.coral[500] }]}>Arrival</Text>
+                <Text style={[styles.fieldLabel, { color: theme.textSecondary }, errors.arrival && { color: Colors.coral[500] }]}>{t('arrivalDate')}</Text>
                 {errors.arrival && <Text style={styles.fieldErr}>{errors.arrival}</Text>}
               </View>
               <Text style={[styles.dateText, { color: theme.text }, !arrivalDate && { color: theme.textMuted }]}>
-                {arrivalDate ? formatDate(arrivalDate) : 'Select arrival date'}
+                {arrivalDate ? formatDate(arrivalDate) : t('selectArrivalDate')}
               </Text>
             </Pressable>
 
@@ -226,11 +265,11 @@ export default function CheckoutScreen() {
               style={styles.dateField}>
               <View style={styles.fieldRow}>
                 <Ionicons name="calendar-outline" size={16} color={errors.departure ? Colors.coral[500] : theme.textMuted} />
-                <Text style={[styles.fieldLabel, { color: theme.textSecondary }, errors.departure && { color: Colors.coral[500] }]}>Departure</Text>
+                <Text style={[styles.fieldLabel, { color: theme.textSecondary }, errors.departure && { color: Colors.coral[500] }]}>{t('departureDate')}</Text>
                 {errors.departure && <Text style={styles.fieldErr}>{errors.departure}</Text>}
               </View>
               <Text style={[styles.dateText, { color: theme.text }, !departureDate && { color: theme.textMuted }]}>
-                {departureDate ? formatDate(departureDate) : 'Select departure date'}
+                {departureDate ? formatDate(departureDate) : t('selectDepartureDate')}
               </Text>
             </Pressable>
 
@@ -252,7 +291,7 @@ export default function CheckoutScreen() {
             <View style={styles.tripLength}>
               <Ionicons name="time-outline" size={14} color={theme.textMuted} />
               <Text style={[styles.tripLengthText, { color: theme.textSecondary }]}>
-                {Math.round((departureDate.getTime() - arrivalDate.getTime()) / 86400000)} nights in Bali
+                {Math.round((departureDate.getTime() - arrivalDate.getTime()) / 86400000)} {t('nightsInBali')}
               </Text>
             </View>
           )}
@@ -262,18 +301,20 @@ export default function CheckoutScreen() {
         <Animated.View entering={FadeInDown.delay(400).duration(300)}>
           <Pressable
             onPress={handleSubmit}
+            disabled={submitting}
             style={({ pressed }) => [
               styles.submitBtn,
               pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+              submitting && { opacity: 0.6 },
             ]}>
             <Ionicons name="logo-whatsapp" size={20} color={Colors.white} />
-            <Text style={styles.submitText}>Book via WhatsApp</Text>
+            <Text style={styles.submitText}>{submitting ? t('saving') : t('bookViaWhatsApp')}</Text>
           </Pressable>
         </Animated.View>
 
         <View style={styles.trustRow}>
           <Ionicons name="shield-checkmark-outline" size={13} color={theme.textMuted} />
-          <Text style={[styles.trustText, { color: theme.textMuted }]}>Secure · Confirmed within 2 hours</Text>
+          <Text style={[styles.trustText, { color: theme.textMuted }]}>{t('secureConfirmed')}</Text>
         </View>
 
         <View style={{ height: 40 }} />
@@ -381,6 +422,7 @@ const styles = StyleSheet.create({
   summaryTitle: { fontSize: 17, fontFamily: Fonts.heading.semiBold, color: Colors.dark[800], marginBottom: 2 },
   summaryDetail: { fontSize: 14, fontFamily: Fonts.body.regular, color: Colors.dark[300], marginBottom: 10 },
   summaryTotal: { fontSize: 22, fontFamily: Fonts.heading.bold, color: Colors.dark[800] },
+  approxNote: { fontSize: 11, fontFamily: Fonts.body.regular, marginTop: 6, fontStyle: 'italic' },
   // Form
   sectionLabel: {
     fontSize: 13,

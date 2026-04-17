@@ -8,7 +8,7 @@ import { Fonts } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 
 const FAQ_EN = [
-  { q: 'How do I book a service?', a: 'Browse services in the Services tab, select what you need, adjust durations, then tap Checkout. Your booking is finalized via WhatsApp — we confirm everything within 2 hours.' },
+  { q: 'How do I book a service?', a: 'Browse services in the Services tab, select what you need, adjust durations, then tap Checkout. Your booking is finalized via WhatsApp. We confirm everything within 2 hours.' },
   { q: 'How does payment work?', a: "After checkout, we'll send you payment details via WhatsApp. We accept bank transfers and online payments. For accommodations marked 'Flexible,' you pay the property owner directly on arrival." },
   { q: 'Can I cancel or modify a booking?', a: 'Yes! Message us on WhatsApp and we\'ll handle changes. Free cancellation is available up to 48 hours before the service date for most services.' },
   { q: 'What are Packs?', a: 'Packs are curated bundles that save you money compared to booking services individually. They include multiple services at a discounted price with added perks.' },
@@ -16,12 +16,12 @@ const FAQ_EN = [
   { q: 'Do I need a visa for Bali?', a: 'Most nationalities can get a 30-day visa on arrival (VOA) for ~$35. For 60+ days, we handle the extension paperwork. We\'ll advise the best option based on your trip length.' },
   { q: 'Is the scooter rental insured?', a: 'Basic insurance is included with every scooter rental. For comprehensive coverage, add our Insurance service which covers scooter accidents up to €100,000.' },
   { q: 'What if I have an issue during my trip?', a: 'If you have our 24/7 Assistance service, message us anytime on WhatsApp. We respond within 2 hours and can help with emergencies, translations, recommendations, and more.' },
-  { q: 'Do you offer refunds?', a: 'Refund policies depend on the service and timing. Contact us via WhatsApp to discuss your situation — we always try to find a fair solution.' },
+  { q: 'Do you offer refunds?', a: 'Refund policies depend on the service and timing. Contact us via WhatsApp to discuss your situation. We always try to find a fair solution.' },
   { q: 'Can I use the app offline?', a: 'The app works offline for browsing services and managing your cart. Internet is needed for checkout (WhatsApp redirect) and loading images.' },
 ];
 
 const FAQ_FR = [
-  { q: 'Comment réserver un service ?', a: "Parcourez les services dans l'onglet Services, sélectionnez ce qu'il vous faut, ajustez les durées, puis appuyez sur Commander. Votre réservation est finalisée via WhatsApp — on confirme tout en moins de 2 heures." },
+  { q: 'Comment réserver un service ?', a: "Parcourez les services dans l'onglet Services, sélectionnez ce qu'il vous faut, ajustez les durées, puis appuyez sur Commander. Votre réservation est finalisée via WhatsApp. On confirme tout en moins de 2 heures." },
   { q: 'Comment fonctionne le paiement ?', a: "Après la commande, on vous envoie les détails de paiement via WhatsApp. On accepte les virements bancaires et paiements en ligne. Pour les hébergements marqués 'Flexible', vous payez le propriétaire directement sur place." },
   { q: 'Puis-je annuler ou modifier une réservation ?', a: "Oui ! Envoyez-nous un message sur WhatsApp et on s'en charge. L'annulation gratuite est disponible jusqu'à 48h avant la date du service pour la plupart des services." },
   { q: 'Que sont les Packs ?', a: "Les Packs sont des offres groupées qui vous font économiser par rapport à la réservation individuelle. Ils incluent plusieurs services à prix réduit avec des avantages supplémentaires." },
@@ -29,7 +29,7 @@ const FAQ_FR = [
   { q: 'Ai-je besoin d\'un visa pour Bali ?', a: "La plupart des nationalités peuvent obtenir un visa à l'arrivée (VOA) pour ~35$. Pour 60+ jours, on gère les formalités d'extension. On vous conseille la meilleure option selon la durée de votre séjour." },
   { q: 'La location de scooter est-elle assurée ?', a: "Une assurance basique est incluse avec chaque location de scooter. Pour une couverture complète, ajoutez notre service Assurance qui couvre les accidents de scooter jusqu'à 100 000€." },
   { q: "Que faire si j'ai un problème pendant mon voyage ?", a: "Si vous avez notre service Assistance 24/7, contactez-nous à tout moment sur WhatsApp. On répond en moins de 2 heures pour les urgences, traductions, recommandations, et plus." },
-  { q: 'Proposez-vous des remboursements ?', a: "Les politiques de remboursement dépendent du service et du timing. Contactez-nous via WhatsApp pour discuter de votre situation — on cherche toujours une solution équitable." },
+  { q: 'Proposez-vous des remboursements ?', a: "Les politiques de remboursement dépendent du service et du timing. Contactez-nous via WhatsApp pour discuter de votre situation. On cherche toujours une solution équitable." },
   { q: "L'application fonctionne-t-elle hors ligne ?", a: "L'app fonctionne hors ligne pour parcourir les services et gérer votre panier. Internet est nécessaire pour la commande (redirection WhatsApp) et le chargement des images." },
 ];
 

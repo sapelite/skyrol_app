@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
 import { useTheme } from '@/constants/useTheme';
+import { useTranslation } from '@/constants/i18n';
 import { VISA_OPTIONS } from '@/lib/constants';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 
 export function VisaSelector({ selected, onSelect }: Props) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const handleSelect = (value: string) => {
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -24,7 +26,7 @@ export function VisaSelector({ selected, onSelect }: Props) {
     <View style={[styles.container, { backgroundColor: theme.card, shadowColor: theme.shadow }]}>
       <View style={styles.header}>
         <Ionicons name="document-text-outline" size={16} color={theme.textSecondary} />
-        <Text style={[styles.title, { color: theme.textSecondary }]}>Visa Duration</Text>
+        <Text style={[styles.title, { color: theme.textSecondary }]}>{t('visaTitle')}</Text>
       </View>
 
       <View style={styles.options}>
@@ -45,13 +47,13 @@ export function VisaSelector({ selected, onSelect }: Props) {
                 </View>
               )}
               <Text style={[styles.optionDays, { color: theme.text }, isActive && styles.optionDaysActive]}>
-                {option.value === '60+' ? '60+' : option.value}
+                {option.value}
               </Text>
               <Text style={[styles.optionUnit, { color: theme.textMuted }, isActive && styles.optionUnitActive]}>
-                days
+                {t('days')}
               </Text>
               <Text style={[styles.optionPrice, { color: theme.textSecondary }, isActive && styles.optionPriceActive]}>
-                {option.price !== null ? `${option.price}€` : 'Quote'}
+                {`${option.price}€`}
               </Text>
             </Pressable>
           );

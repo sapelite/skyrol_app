@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PackId } from '@/types';
 import { buildLineItems, calculateTotal, getService } from '@/lib/pricing';
 import { packs as allPacks } from '@/data/packs';
+import { useProfileStore } from '@/store/profileStore';
+import { GUIDE_UNLOCK_THRESHOLD } from '@/lib/constants';
 
 interface CartState {
   selectedServices: string[];
@@ -102,7 +104,8 @@ export const useCartStore = create<CartState>()(
 
 export function useLineItems() {
   const { selectedServices, durations, visaOption, selectedPack, groupSize } = useCartStore();
-  const items = buildLineItems(selectedServices, durations, visaOption, selectedPack, groupSize);
+  const lang = useProfileStore((s) => s.language);
+  const items = buildLineItems(selectedServices, durations, visaOption, selectedPack, groupSize, lang);
   const total = calculateTotal(items);
   return { items, total };
 }
@@ -115,4 +118,17 @@ export function useCartCount() {
 export function useShouldShowPackSuggestion() {
   const { selectedServices, selectedPack, packSuggestionShown } = useCartStore();
   return selectedServices.length >= 3 && !selectedPack && !packSuggestionShown;
+}
+
+export function useGuideUnlocked() {
+  const selectedServices = useCartStore((s) => s.selectedServices);
+  const selectedPack = useCartStore((s) => s.selectedPack);
+  if (selectedPack) return true;
+  const nonGuide = selectedServices.filter((id) => id !== 'guide').length;
+  return nonGuide >= GUIDE_UNLOCK_THRESHOLD;
+}
+
+export function useGuideIncludedInPack() {
+  const selectedPack = useCartStore((s) => s.selectedPack);
+  return !!selectedPack;
 }

@@ -24,14 +24,8 @@ const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   headphones: 'headset-outline',
   'book-open': 'book-outline',
   map: 'map-outline',
-  mountain: 'trail-sign-outline',
-  waves: 'water-outline',
-  wind: 'boat-outline',
-  'palm-tree': 'leaf-outline',
-  'cloud-sun': 'cloudy-outline',
   plane: 'airplane-outline',
-  gauge: 'speedometer-outline',
-  trophy: 'trophy-outline',
+  'plane-arrival': 'airplane-outline',
 };
 
 const FILLED_ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -45,14 +39,8 @@ const FILLED_ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   headphones: 'headset',
   'book-open': 'book',
   map: 'map',
-  mountain: 'trail-sign',
-  waves: 'water',
-  wind: 'boat',
-  'palm-tree': 'leaf',
-  'cloud-sun': 'cloudy',
   plane: 'airplane',
-  gauge: 'speedometer',
-  trophy: 'trophy',
+  'plane-arrival': 'airplane',
 };
 
 const TAG_CONFIG: Record<string, { label: string; color: string }> = {
@@ -66,17 +54,21 @@ const TAG_CONFIG: Record<string, { label: string; color: string }> = {
 interface Props {
   service: Service;
   isSelected: boolean;
+  isLocked?: boolean;
+  lockedHint?: string;
   onPress: () => void;
   onLongPress?: () => void;
 }
 
-export function ServiceCard({ service, isSelected, onPress, onLongPress }: Props) {
+export function ServiceCard({ service, isSelected, isLocked, lockedHint, onPress, onLongPress }: Props) {
   const scale = useSharedValue(1);
   const theme = useTheme();
-  const iconName = isSelected
-    ? (FILLED_ICON_MAP[service.icon] || 'help-circle')
-    : (ICON_MAP[service.icon] || 'help-circle-outline');
-  const tag = service.tag ? TAG_CONFIG[service.tag] : null;
+  const iconName = isLocked
+    ? 'lock-closed-outline'
+    : isSelected
+      ? (FILLED_ICON_MAP[service.icon] || 'help-circle')
+      : (ICON_MAP[service.icon] || 'help-circle-outline');
+  const tag = !isLocked && service.tag ? TAG_CONFIG[service.tag] : null;
 
   const handlePressIn = () => {
     scale.value = withSpring(0.96, { damping: 15, stiffness: 300 });
@@ -115,7 +107,12 @@ export function ServiceCard({ service, isSelected, onPress, onLongPress }: Props
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={[{ flex: 1 }, animStyle]}>
-      <View style={[styles.card, { backgroundColor: theme.card, shadowColor: theme.shadow }, isSelected && styles.cardSelected]}>
+      <View style={[
+        styles.card,
+        { backgroundColor: theme.card, shadowColor: theme.shadow },
+        isSelected && styles.cardSelected,
+        isLocked && styles.cardLocked,
+      ]}>
         {/* Tag */}
         {tag && (
           <View style={[styles.tag, { backgroundColor: tag.color }]}>
@@ -130,26 +127,49 @@ export function ServiceCard({ service, isSelected, onPress, onLongPress }: Props
           </View>
         )}
 
+        {/* Locked badge */}
+        {isLocked && (
+          <View style={styles.lockBadge}>
+            <Ionicons name="lock-closed" size={10} color={Colors.white} />
+          </View>
+        )}
+
         {/* Icon */}
-        <View style={[styles.iconWrap, { backgroundColor: theme.iconBg }, isSelected && styles.iconWrapSelected]}>
+        <View style={[
+          styles.iconWrap,
+          { backgroundColor: theme.iconBg },
+          isSelected && styles.iconWrapSelected,
+          isLocked && styles.iconWrapLocked,
+        ]}>
           <Ionicons
             name={iconName}
             size={22}
-            color={isSelected ? Colors.coral[500] : theme.textSecondary}
+            color={isLocked ? theme.textMuted : isSelected ? Colors.coral[500] : theme.textSecondary}
           />
         </View>
 
         {/* Name */}
-        <Text style={[styles.name, { color: theme.text }, isSelected && styles.nameSelected]} numberOfLines={2}>
+        <Text
+          style={[
+            styles.name,
+            { color: theme.text },
+            isSelected && styles.nameSelected,
+            isLocked && { color: theme.textMuted },
+          ]}
+          numberOfLines={2}>
           {service.name}
         </Text>
 
-        {/* Price */}
-        {priceLabel && (
+        {/* Price / locked hint */}
+        {isLocked && lockedHint ? (
+          <Text style={[styles.price, { color: theme.textMuted }]} numberOfLines={2}>
+            {lockedHint}
+          </Text>
+        ) : priceLabel ? (
           <Text style={[styles.price, { color: theme.textMuted }, isSelected && styles.priceSelected]} numberOfLines={1}>
             {priceLabel}
           </Text>
-        )}
+        ) : null}
       </View>
     </AnimatedPressable>
   );
@@ -178,6 +198,23 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 4,
+  },
+  cardLocked: {
+    opacity: 0.55,
+  },
+  iconWrapLocked: {
+    backgroundColor: 'rgba(0,0,0,0.05)',
+  },
+  lockBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: Colors.dark[500],
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tag: {
     position: 'absolute',
